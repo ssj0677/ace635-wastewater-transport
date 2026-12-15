@@ -1,0 +1,46 @@
+{
+  "name": "pulse_nx200_dt0p5",
+  "kind": "pulse",
+  "nx": 200,
+  "nz": 4,
+  "dx": 2.0,
+  "dt": 0.5,
+  "end": 600.0,
+  "L": 400.0,
+  "H": 5.0,
+  "B": 100.0,
+  "D": 0.5,
+  "u": 0.02,
+  "steps": 1200,
+  "all_steps_logged": true,
+  "end_reached": true,
+  "inputs_unchanged": true,
+  "same_grid_same_scheme": {
+    "final_RMSE": 1.1703358271613876e-11,
+    "final_relative_L2": 9.119389260110037e-11,
+    "max_absolute_all_saved_times": 4.987910084963687e-11,
+    "peak_1D": 0.371604212959562,
+    "peak_OpenFOAM": 0.37160421298965945,
+    "peak_relative_difference": 8.099337686208749e-11
+  },
+  "legacy_explicit_comparator": {
+    "final_relative_L2": 0.0005227274941394934,
+    "peak": 0.37148074425052585,
+    "note": "Same PDE/space/BC, forward Euler via existing scalar_flux; main matched1D reference uses backward Euler like OpenFOAM."
+  },
+  "analytic_pulse": {
+    "OF_relative_L2": 0.014030298265304572,
+    "oneD_relative_L2": 0.014030298335940565,
+    "reference": "Infinite-line Gaussian cell-average; boundaries >6 standard deviations from centre at600s, finite-boundary mismatch negligible compared with discretization error."
+  },
+  "maximum_relative_budget_residual": 5.991508964799721e-15,
+  "final_inventory": 12533.141343691219,
+  "initial_inventory": 12533.141373155,
+  "max_vertical_concentration_range": 4.2345016382228096e-12,
+  "source_total_flux_relative_error": null,
+  "Cmin": 0.0,
+  "Cmax": 0.9933731435954661,
+  "oneD_max_absolute_budget_residual": 8.049412645149269e-10,
+  "legacy_explicit_max_absolute_budget_residual": 6.7313757916313474e-12,
+  "passed": true
+}

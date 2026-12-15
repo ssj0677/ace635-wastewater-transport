@@ -1,0 +1,44 @@
+{
+  "problem": "Transient shear driven flow from rest, H2m, nu.005m2/s, top du/dz=.0216/s, bottom no slip, periodic x, t600s",
+  "reference": "Analytical mixed-boundary eigenfunction series integrated over each cell",
+  "correction": "momentumPredictor yes and 12 outer correctors",
+  "scope": "Tests actual velocity solver plus wind shear boundary and viscous transient. Does not verify arbitrary 2D pressure-advection coupling or field physics.",
+  "rows": [
+    {
+      "nz": 16,
+      "cells": 64,
+      "dz": 0.125,
+      "dt": 0.25,
+      "L2_pct": 0.04060383881989574,
+      "max_u": 0.03634387006163163,
+      "case": "[original machine path omitted]/shear_iterated_nz16_dt0p25"
+    },
+    {
+      "nz": 32,
+      "cells": 128,
+      "dz": 0.0625,
+      "dt": 0.25,
+      "L2_pct": 0.020030153501006162,
+      "max_u": 0.03701836016877147,
+      "case": "[original machine path omitted]/shear_iterated_nz32_dt0p25"
+    },
+    {
+      "nz": 64,
+      "cells": 256,
+      "dz": 0.03125,
+      "dt": 0.25,
+      "L2_pct": 0.019079884350415754,
+      "max_u": 0.03735434102647051,
+      "case": "[original machine path omitted]/shear_iterated_nz64_dt0p25"
+    },
+    {
+      "nz": 64,
+      "cells": 256,
+      "dz": 0.03125,
+      "dt": 0.125,
+      "L2_pct": 0.008499830913570375,
+      "max_u": 0.03735763199930621,
+      "case": "[original machine path omitted]/shear_iterated_nz64_dt0p125"
+    }
+  ]
+}

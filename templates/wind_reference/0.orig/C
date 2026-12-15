@@ -1,0 +1,39 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      C;
+}
+
+dimensions [0 0 0 0 0 0 0];
+internalField uniform 0;
+boundaryField
+{
+    inlet
+    {
+        type zeroGradient;
+    }
+    outlet
+    {
+        type inletOutlet;
+        inletValue uniform 0;
+        value uniform 0;
+    }
+    bottom
+    {
+        type zeroGradient;
+    }
+    port
+    {
+        type mixed; refValue uniform 1; refGradient uniform 0; valueFraction uniform 0.54661535770509007; value uniform 0.54661535770509007;
+    }
+    top
+    {
+        type zeroGradient;
+    }
+    frontAndBack
+    {
+        type empty;
+    }
+}

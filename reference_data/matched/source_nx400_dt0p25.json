@@ -1,0 +1,42 @@
+{
+  "name": "source_nx400_dt0p25",
+  "kind": "source",
+  "nx": 400,
+  "nz": 4,
+  "dx": 1.0,
+  "dt": 0.25,
+  "end": 3600.0,
+  "L": 400.0,
+  "H": 5.0,
+  "B": 100.0,
+  "D": 0.5,
+  "u": 0.0002314814814814815,
+  "steps": 14400,
+  "all_steps_logged": true,
+  "end_reached": true,
+  "inputs_unchanged": true,
+  "same_grid_same_scheme": {
+    "final_RMSE": 9.243056831874824e-12,
+    "final_relative_L2": 1.837097674846488e-09,
+    "max_absolute_all_saved_times": 4.221825666839152e-11,
+    "peak_1D": 0.021742931884278928,
+    "peak_OpenFOAM": 0.021742931926497185,
+    "peak_relative_difference": 1.9417002680727306e-09
+  },
+  "legacy_explicit_comparator": {
+    "final_relative_L2": 2.4396589372724464e-05,
+    "peak": 0.02174331663392093,
+    "note": "Same PDE/space/BC, forward Euler via existing scalar_flux; main matched1D reference uses backward Euler like OpenFOAM."
+  },
+  "analytic_pulse": null,
+  "maximum_relative_budget_residual": 1.2065727787560735e-09,
+  "final_inventory": 416.6666661638332,
+  "initial_inventory": 0.0,
+  "max_vertical_concentration_range": 4.1513320558905775e-12,
+  "source_total_flux_relative_error": 3.597122599785507e-16,
+  "Cmin": 0.0,
+  "Cmax": 0.02174293192777706,
+  "oneD_max_absolute_budget_residual": 9.43032318900805e-11,
+  "legacy_explicit_max_absolute_budget_residual": 9.106315701501444e-11,
+  "passed": true
+}

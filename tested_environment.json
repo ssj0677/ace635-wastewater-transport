@@ -1,0 +1,19 @@
+{
+  "tested_on": "2026-12-14",
+  "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+  "operating_system": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "numpy": "2.5.0",
+    "scipy": "1.18.0",
+    "matplotlib": "3.11.0",
+    "Pillow": "12.2.0"
+  },
+  "OpenFOAM": {
+    "version": "v2606",
+    "distribution": "Keysight Windows MSYS64",
+    "solver": "buoyantBoussinesqPimpleFoam",
+    "test": "wind +6 m/s; refinement 2; end 10 s; passed",
+    "main_600_second_cases_rerun_during_packaging": false,
+    "linux_execution_tested": false
+  }
+}

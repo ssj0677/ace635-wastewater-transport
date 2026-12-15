@@ -1,0 +1,153 @@
+{
+  "checked_date": "2026-12-15",
+  "python": "3.14.6",
+  "report_figures_redrawn": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "figure_visual_review": "Contact sheet inspected; 10 PNG and 10 PDF files generated",
+  "primary_reference_check": {
+    "full_transport_recalculated": true,
+    "stability_methods_checked": 4,
+    "stability_max_array_difference": 3.885780586188048e-15,
+    "wind_metrics": [
+      {
+        "name": "wind0_r4_dt025",
+        "max_metric_difference": 0.0
+      },
+      {
+        "name": "windp6_r4_dt025",
+        "max_metric_difference": 0.0
+      },
+      {
+        "name": "windm6_r4_dt025",
+        "max_metric_difference": 0.0
+      }
+    ],
+    "OpenFOAM_input_checks": [
+      {
+        "wind": 0,
+        "files_checked": 17
+      },
+      {
+        "wind": 6,
+        "files_checked": 17
+      },
+      {
+        "wind": -6,
+        "files_checked": 17
+      }
+    ],
+    "transport_solver_calls_checked": 25,
+    "transport_max_metric_difference_percentage_points": 0.0,
+    "passed": true
+  },
+  "two_layer_recalculations": [
+    {
+      "case": "continuous_equal_load",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    },
+    {
+      "case": "K_0.1",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    },
+    {
+      "case": "K_1",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    },
+    {
+      "case": "pulse_equal_load",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    },
+    {
+      "case": "Q_10000",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    },
+    {
+      "case": "Q_20000",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    },
+    {
+      "case": "Q_5000",
+      "maximum_absolute_differences": {
+        "times": 0.0,
+        "h": 0.0,
+        "u": 0.0,
+        "C": 0.0,
+        "x_m": 0.0,
+        "x_face_m": 0.0
+      },
+      "matches_reference": true
+    }
+  ],
+  "matched_OpenFOAM_smoke_test": {
+    "kind": "pulse",
+    "end_s": 2.0,
+    "relative_L2": 3.256641718438863e-14,
+    "passed": true
+  },
+  "wind_sensitivity_inputs_generated": 4,
+  "supplemental_sources_compile": true,
+  "not_rerun_during_packaging": [
+    "Three full 600 s wind CFD cases",
+    "Full seven-case matched suite",
+    "Full shear CFD suite"
+  ],
+  "figure_fidelity": "Numerical arrays reused; portable plotting recreation, not pixel-identical report images"
+}

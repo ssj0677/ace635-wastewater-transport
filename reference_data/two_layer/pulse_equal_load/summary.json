@@ -1,0 +1,33 @@
+{
+  "steps": 28800,
+  "final_time_s": 7200.0,
+  "wall_seconds": 4.0250815998297185,
+  "min_dt_s": 0.25,
+  "max_wave_cfl": 0.43781007954639745,
+  "volume_relative_residual": 5.150582182977814e-15,
+  "tracer_relative_residual": 1.0119380192614637e-13,
+  "volume_absolute_residual_m3": 1.0301164365955628e-09,
+  "tracer_absolute_residual": 4.216408413589941e-11,
+  "amount_unit": "m3 of normalized effluent equivalent",
+  "conservation_passed": true,
+  "final_upper_depth_left_m": 3.000000000083086,
+  "final_upper_depth_right_m": 3.000000018067002,
+  "final_interface_left_m": 1.999999999917731,
+  "final_interface_right_m": 1.999999982110304,
+  "final_max_concentration": 0.01097424619673259,
+  "min_layer_m": 1.999999982110304,
+  "slide_sources": [
+    "Ch5 p56: stresses",
+    "Ch5 p59: layer equations",
+    "Ch5 p21: successive explicit staggered update",
+    "Ch3 p36: scalar upwind",
+    "Ch2 p22: source and decay"
+  ],
+  "assumptions": [
+    "Two layers each have uniform fixed density; pollutant is passive after layer mixing.",
+    "Source adds water and scalar mass, not a resolved vertical discharge jet.",
+    "No vertical tracer exchange, layer drying, wedge toe, 2D planform bathymetry or ecological damage prediction.",
+    "Radiation boundary is a linear two-mode extension of Ch5 p39; not an exact nonlinear stratified boundary.",
+    "Ch5 p59 prints lower-layer interface acceleration with the upper-layer denominator; convention is explicit in config."
+  ]
+}

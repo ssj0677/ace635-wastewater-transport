@@ -1,0 +1,232 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+
+application     buoyantBoussinesqPimpleFoam;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime 600;
+deltaT 0.01;
+writeControl adjustableRunTime;
+writeInterval 20;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision 12;
+timeFormat      general;
+timePrecision 12;
+runTimeModifiable yes;
+adjustTimeStep  yes;
+maxCo 0.5;
+maxDeltaT 0.25;
+
+functions
+{
+    tracer
+    {
+        type            scalarTransport;
+        libs            (solverFunctionObjects);
+        field           C;
+        diffusivity     viscosity;
+        alphaD          0.1;
+        alphaDt         1;
+        // Student note: D = alphaD*nu + alphaDt*nut. Here nut=0, D=0.1*0.005=0.0005 m2/s.
+        resetOnStartUp  no;
+        writeControl    writeTime;
+        schemesField    C;
+    }
+    inventory
+    {
+        type volFieldValue; libs (fieldFunctionObjects);
+        regionType all; operation volIntegrate; fields (T C);
+        log false; writeFields no; writeControl timeStep; writeInterval 1;
+    }
+    flux_inlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name inlet; operation sum; fields (phi);
+        log false; writeFields no; writeControl timeStep; writeInterval 1;
+    }
+    flux_outlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name outlet; operation sum; fields (phi);
+        log false; writeFields no; writeControl timeStep; writeInterval 1;
+    }
+    flux_port
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name port; operation sum; fields (phi);
+        log false; writeFields no; writeControl timeStep; writeInterval 1;
+    }
+    probes
+    {
+        type probes; libs (sampling);
+        fields (T C);
+        writeControl timeStep; writeInterval 1;
+        probeLocations
+        (
+            (9.0 0.5 0.08)
+            (11.0 0.5 0.08)
+            (15.0 0.5 0.08)
+            (20.0 0.5 0.08)
+            (30.0 0.5 0.08)
+            (9.0 0.5 1.0)
+            (11.0 0.5 1.0)
+            (15.0 0.5 1.0)
+            (20.0 0.5 1.0)
+            (30.0 0.5 1.0)
+            (9.0 0.5 1.92)
+            (11.0 0.5 1.92)
+            (15.0 0.5 1.92)
+            (20.0 0.5 1.92)
+            (30.0 0.5 1.92)
+        );
+    }
+    budgetGradient
+    {
+        type grad; libs (fieldFunctionObjects); field C; result budgetGradC;
+        executeControl timeStep; executeInterval 1; writeControl none;
+    }
+    make_tracerStored
+    {
+        type exprField; libs (fieldFunctionObjects); field tracerStored;
+        expression "C"; dimensions [0 0 0 0 0 0 0]; autowrite false;
+        executeControl timeStep; executeInterval 1; writeControl none;
+    }
+    make_fluidStored
+    {
+        type exprField; libs (fieldFunctionObjects); field fluidStored;
+        expression "1"; dimensions [0 0 0 0 0 0 0]; autowrite false;
+        executeControl timeStep; executeInterval 1; writeControl none;
+    }
+    budgetInventory
+    {
+        type volFieldValue; libs (fieldFunctionObjects);
+        regionType all; operation volIntegrate; fields (tracerStored fluidStored);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetAdv_inlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name inlet; operation weightedSum;
+        fields (C); weightField phi;
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetMol_inlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name inlet; operation areaNormalIntegrate;
+        fields (budgetGradC);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetFlow_inlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name inlet; operation sum;
+        fields (phi);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetAdv_outlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name outlet; operation weightedSum;
+        fields (C); weightField phi;
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetMol_outlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name outlet; operation areaNormalIntegrate;
+        fields (budgetGradC);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetFlow_outlet
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name outlet; operation sum;
+        fields (phi);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetAdv_port
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name port; operation weightedSum;
+        fields (C); weightField phi;
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetMol_port
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name port; operation areaNormalIntegrate;
+        fields (budgetGradC);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetFlow_port
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name port; operation sum;
+        fields (phi);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetAdv_bottom
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name bottom; operation weightedSum;
+        fields (C); weightField phi;
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetMol_bottom
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name bottom; operation areaNormalIntegrate;
+        fields (budgetGradC);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetFlow_bottom
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name bottom; operation sum;
+        fields (phi);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetAdv_top
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name top; operation weightedSum;
+        fields (C); weightField phi;
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetMol_top
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name top; operation areaNormalIntegrate;
+        fields (budgetGradC);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetFlow_top
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType patch; name top; operation sum;
+        fields (phi);
+        log false; writeFields no; writePrecision 15; writeControl timeStep; writeInterval 1;
+    }
+    budgetSea_lower
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType faceZone; name sea_lower; operation sum;
+        fields (phi); log false; writeFields no; writePrecision 15;
+        writeControl timeStep; writeInterval 1;
+    }
+    budgetSea_upper
+    {
+        type surfaceFieldValue; libs (fieldFunctionObjects);
+        regionType faceZone; name sea_upper; operation sum;
+        fields (phi); log false; writeFields no; writePrecision 15;
+        writeControl timeStep; writeInterval 1;
+    }
+}

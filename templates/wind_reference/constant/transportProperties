@@ -1,0 +1,17 @@
+// Uniform T=TRef=0 disables density contrast. nu is the prescribed effective viscosity.
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      transportProperties;
+}
+
+transportModel Newtonian;
+nu 0.005;
+beta    -0.00075;
+TRef    0;
+
+
+Pr      1;
+Prt     1.0;

@@ -1,0 +1,9 @@
+FoamFile { version 2.0; format ascii; class dictionary; object topoSetDict; }
+actions (
+{ name sea_lower; type faceSet; action new; source boxToFace;
+            box (39.999999989999999 -1 -1) (40.000000010000001 2 0.99999999989999999); }
+        { name sea_lower; type faceZoneSet; action new; source setToFaceZone; faceSet sea_lower; }
+{ name sea_upper; type faceSet; action new; source boxToFace;
+            box (39.999999989999999 -1 1) (40.000000010000001 2 3); }
+        { name sea_upper; type faceZoneSet; action new; source setToFaceZone; faceSet sea_upper; }
+);
