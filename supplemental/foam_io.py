@@ -1,4 +1,5 @@
 """OpenFOAM ASCII 필드와 진단 자료를 읽는 공통 함수."""
+
 from pathlib import Path
 import json
 import re
@@ -12,7 +13,9 @@ def read_text(path):
 def metadata(case):
     path = Path(case) / "metadata.json"
     if not path.exists():
-        raise ValueError(f"metadata.json 없음: 새 생성기로 별도 케이스를 만드세요: {case}")
+        raise ValueError(
+            f"metadata.json 없음: 새 생성기로 별도 케이스를 만드세요: {case}"
+        )
     return json.loads(read_text(path))
 
 
@@ -43,7 +46,11 @@ def field(case, time, name, count=None):
             raise ValueError(f"uniform 필드에는 셀 수가 필요합니다: {name}")
         values = np.full(count, float(match[1]))
     else:
-        match = re.search(r"internalField\s+nonuniform\s+List<scalar>\s+(\d+)\s*\((.*?)\)\s*;", text, re.S)
+        match = re.search(
+            r"internalField\s+nonuniform\s+List<scalar>\s+(\d+)\s*\((.*?)\)\s*;",
+            text,
+            re.S,
+        )
         if not match:
             raise ValueError(f"스칼라 내부장 해석 실패: {name}")
         values = np.fromstring(match[2], sep=" ")
@@ -56,19 +63,30 @@ def field(case, time, name, count=None):
     return values
 
 
-def vector_field(case, time, name='U', count=None):
-    text = re.sub(r'/\*.*?\*/|//[^\n]*', '', read_text(Path(case)/str(time)/name), flags=re.S)
-    match = re.search(r'internalField\s+uniform\s*\(([^)]+)\)', text)
+def vector_field(case, time, name="U", count=None):
+    text = re.sub(
+        r"/\*.*?\*/|//[^\n]*", "", read_text(Path(case) / str(time) / name), flags=re.S
+    )
+    match = re.search(r"internalField\s+uniform\s*\(([^)]+)\)", text)
     if match:
-        if count is None: raise ValueError('Uniform vector field needs cell count.')
-        values = np.tile(np.fromstring(match[1],sep=' '),(count,1))
+        if count is None:
+            raise ValueError("Uniform vector field needs cell count.")
+        values = np.tile(np.fromstring(match[1], sep=" "), (count, 1))
     else:
-        match = re.search(r'internalField\s+nonuniform\s+List<vector>\s+(\d+)\s*\((.*?)\)\s*;',text,re.S)
-        if not match: raise ValueError(f'Cannot parse vector field: {name}')
-        values=np.fromstring(match[2].replace('(',' ').replace(')',' '),sep=' ').reshape(-1,3)
-        if len(values)!=int(match[1]): raise ValueError('Declared vector count mismatch.')
-    if (count is not None and len(values)!=count) or not np.isfinite(values).all():
-        raise ValueError('Invalid vector field/count.')
+        match = re.search(
+            r"internalField\s+nonuniform\s+List<vector>\s+(\d+)\s*\((.*?)\)\s*;",
+            text,
+            re.S,
+        )
+        if not match:
+            raise ValueError(f"Cannot parse vector field: {name}")
+        values = np.fromstring(
+            match[2].replace("(", " ").replace(")", " "), sep=" "
+        ).reshape(-1, 3)
+        if len(values) != int(match[1]):
+            raise ValueError("Declared vector count mismatch.")
+    if (count is not None and len(values) != count) or not np.isfinite(values).all():
+        raise ValueError("Invalid vector field/count.")
     return values
 
 
@@ -87,7 +105,9 @@ def table(path):
     rows = []
     for line in read_text(path).splitlines():
         if line.strip() and not line.lstrip().startswith("#"):
-            rows.append([float(v) for v in line.replace("(", " ").replace(")", " ").split()])
+            rows.append(
+                [float(v) for v in line.replace("(", " ").replace(")", " ").split()]
+            )
     if not rows:
         raise ValueError(f"자료 없음: {path}")
     return np.asarray(rows)

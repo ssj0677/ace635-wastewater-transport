@@ -1,8 +1,5 @@
-"""OpenFOAM이 저장한 ASCII 파일을 numpy 배열로 읽는 보조 함수.
+"""OpenFOAM ASCII 필드·시간 기록 읽기."""
 
-물리 계산 함수가 아닙니다. 처음 공부할 때는 나중에 읽어도 됩니다.
-해당 솔버 결과는 바이너리가 아닌 ASCII로 저장하도록 설정되어 있습니다.
-"""
 import json
 from pathlib import Path
 import re
@@ -25,7 +22,11 @@ def read_scalar(case_directory, time_name, field_name, cell_count):
             raise ValueError(f"스칼라가 아닌 벡터 필드입니다: {field_name}")
         values = np.full(cell_count, float(uniform[1]))
     else:
-        nonuniform = re.search(r"internalField\s+nonuniform\s+List<scalar>\s+(\d+)\s*\((.*?)\)\s*;", text, re.DOTALL)
+        nonuniform = re.search(
+            r"internalField\s+nonuniform\s+List<scalar>\s+(\d+)\s*\((.*?)\)\s*;",
+            text,
+            re.DOTALL,
+        )
         if nonuniform is None:
             raise ValueError(f"스칼라 내부장을 읽을 수 없습니다: {field_name}")
         values = np.fromstring(nonuniform[2], sep=" ")
@@ -42,7 +43,11 @@ def read_vector(case_directory, time_name, field_name, cell_count):
     if uniform:
         values = np.tile(np.fromstring(uniform[1], sep=" "), (cell_count, 1))
     else:
-        nonuniform = re.search(r"internalField\s+nonuniform\s+List<vector>\s+(\d+)\s*\((.*?)\)\s*;", text, re.DOTALL)
+        nonuniform = re.search(
+            r"internalField\s+nonuniform\s+List<vector>\s+(\d+)\s*\((.*?)\)\s*;",
+            text,
+            re.DOTALL,
+        )
         if nonuniform is None:
             raise ValueError(f"벡터 내부장을 읽을 수 없습니다: {field_name}")
         numbers = nonuniform[2].replace("(", " ").replace(")", " ")
@@ -70,7 +75,9 @@ def saved_times(case_directory):
 
 
 def read_geometry(case_directory):
-    metadata = json.loads((Path(case_directory) / "metadata.json").read_text(encoding="utf-8-sig"))
+    metadata = json.loads(
+        (Path(case_directory) / "metadata.json").read_text(encoding="utf-8-sig")
+    )
     cell_count = sum(metadata["nx"]) * metadata["nz_eff"]
     x = read_scalar(case_directory, "0", "Cx", cell_count)
     z = read_scalar(case_directory, "0", "Cz", cell_count)
@@ -80,7 +87,9 @@ def read_geometry(case_directory):
 
 def read_history(case_directory, object_name, file_name):
     """매 시간 기록한 적분·유량 표를 읽습니다. 재시작 기록의 중복 시각은 병합."""
-    paths = list((Path(case_directory) / "postProcessing" / object_name).glob("*/" + file_name))
+    paths = list(
+        (Path(case_directory) / "postProcessing" / object_name).glob("*/" + file_name)
+    )
     if not paths:
         raise FileNotFoundError(f"기록을 찾지 못했습니다: {object_name}/{file_name}")
     records = {}

@@ -1,1 +1,1 @@
-"""Original lecture-based two-layer model and report scenario runner."""
+"""2층 방류 모델."""

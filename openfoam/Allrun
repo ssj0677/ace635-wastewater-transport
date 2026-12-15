@@ -1,28 +1,26 @@
 #!/bin/sh
-# Python이 만든 케이스 안에서 실행하는 실제 OpenFOAM 명령입니다.
-# 이 파일은 OpenFOAM 환경을 먼저 불러온 터미널에서 sh Allrun으로도 실행됩니다.
+# 격자 생성과 유동·농도 계산.
 set -eu
 cd "$(dirname "$0")"
 
-# 이미 실행한 폴더를 덮어쓰거나 이전 결과를 섞지 않습니다.
+# 기존 결과 보호.
 if [ -e 0 ] || [ -e log.solver ] || [ -e postProcessing ]; then
     echo 'Existing results protected. Prepare a new case directory.' >&2
     exit 2
 fi
 
-# 1. 초기장 복사 → 격자 생성 → 분석용 면 집합 지정 → 격자 검사.
+# 초기장과 격자 준비.
 cp -r 0.orig 0
 blockMesh > log.blockMesh 2>&1
 topoSet > log.topoSet 2>&1
 checkMesh > log.checkMesh 2>&1
 grep -q 'Mesh OK' log.checkMesh
 
-# 2. 후처리에 필요한 셀 중심과 부피를 기록합니다.
-# C는 농도 이름이지만 writeCellCentres도 C라는 벡터장을 만들 수 있어 보관합니다.
+# 셀 중심 기록 중 농도 C 파일 보존.
 cp 0/C .tracer-initial
 postProcess -func writeCellCentres -time 0 > log.centres 2>&1
 postProcess -func writeCellVolumes -time 0 > log.volumes 2>&1
 mv .tracer-initial 0/C
 
-# 3. 유속·압력은 솔버가, C는 controlDict의 scalarTransport가 계산합니다.
+# 유속·압력: 솔버 / 농도: scalarTransport.
 buoyantBoussinesqPimpleFoam > log.solver 2>&1

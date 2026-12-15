@@ -1,15 +1,5 @@
-"""학생용 OpenFOAM 입력 생성기. 수학식 계산과 파일 작성 역할을 나눕니다.
+"""방류·바람 조건을 OpenFOAM 입력 파일로 변환."""
 
-주요 대응
-본문 11쪽: 하루 방류량을 단면 유속으로 변환.
-본문 12쪽: 바람 전단응력과 총 추적자 공급량 경계조건.
-본문 13쪽: 0.orig/U, C의 초기·경계조건.
-본문 14쪽: blockMeshDict.
-본문 16–17쪽: fvSchemes의 vanLeer와 implicit Euler.
-
-이 코드는 지배방정식 자체를 Python으로 푸는 코드가 아닙니다.
-입력 파일을 만든 뒤 OpenFOAM의 실제 솔버를 실행해야 U, p, C가 계산됩니다.
-"""
 from dataclasses import asdict, dataclass
 from datetime import datetime
 import hashlib
@@ -42,7 +32,7 @@ class WindProblem:
 
 
 def calculate_boundary_values(problem, wind_speed, vertical_cell_count):
-    """공식에 숫자를 넣는 부분입니다. 파일 형식과 분리해 먼저 읽어보세요."""
+    """방류 유속, 수면 전단응력, 유입 농도 경계값 계산."""
     discharge_per_second = problem.daily_discharge_m3 / 86400
     discharge_per_length = discharge_per_second / problem.effective_outlet_length_m
     source_velocity = discharge_per_length / problem.source_width_m
@@ -71,9 +61,14 @@ def calculate_boundary_values(problem, wind_speed, vertical_cell_count):
 
 
 def replace_patch(text, patch_name, contents):
-    """지정한 경계의 내용만 바꾸고, 다른 경계조건은 그대로 둡니다."""
+    """지정 경계의 설정 교체."""
     pattern = r"(\b" + re.escape(patch_name) + r"\s*\{)[^}]*}"
-    changed, count = re.subn(pattern, lambda match: match[1] + "\n        " + contents + "\n    }", text, count=1)
+    changed, count = re.subn(
+        pattern,
+        lambda match: match[1] + "\n        " + contents + "\n    }",
+        text,
+        count=1,
+    )
     if count != 1:
         raise ValueError(f"경계 이름을 찾지 못했습니다: {patch_name}")
     return changed
@@ -88,7 +83,7 @@ def replace_control(text, key, value):
 
 
 def fingerprint_inputs(case_directory):
-    """실행 전후 설정이 바뀌지 않았는지 확인할 SHA256 목록을 만듭니다."""
+    """입력 파일의 SHA256 기록."""
     case_directory = Path(case_directory)
     hashes = {}
     for folder_name in ["0.orig", "constant", "system"]:
@@ -101,18 +96,18 @@ def fingerprint_inputs(case_directory):
 
 
 def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
-    """새 폴더에만 입력을 만듭니다. 기존 계산 폴더를 덮어쓰지 않습니다."""
+    """새 계산 폴더에 입력 파일 생성."""
     if problem is None:
         problem = WindProblem()
     if wind_speed not in [-6, 0, 6]:
-        raise ValueError("발표 재현의 바람은 -6, 0, +6 m/s입니다.")
+        raise ValueError("바람은 -6, 0, +6 m/s입니다.")
     if problem.refinement not in [2, 4]:
-        raise ValueError("주요 격자는 4, 빠른 실행 연습용 격자는 2입니다.")
+        raise ValueError("주요 격자는 4, 간단 실행 격자는 2입니다.")
     if problem.end_time_s <= 0 or problem.maximum_time_step_s <= 0:
         raise ValueError("종료 시각과 최대 시간 간격은 양수여야 합니다.")
     label = "p6" if wind_speed > 0 else "m6" if wind_speed < 0 else "0"
     if name is None:
-        name = f"student_wind{label}_{datetime.now():%Y%m%d_%H%M%S_%f}"
+        name = f"wind{label}_{datetime.now():%Y%m%d_%H%M%S_%f}"
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
         raise ValueError("케이스 이름은 영문자로 시작하고 영문·숫자·밑줄만 사용하세요.")
     case_directory = Path(case_parent).resolve() / name
@@ -123,12 +118,19 @@ def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
         shutil.copytree(TEMPLATE / folder_name, case_directory / folder_name)
 
     mesh = design_mesh(
-        problem.length_m, problem.height_m, problem.source_end_m, problem.source_width_m,
-        refinement=problem.refinement
+        problem.length_m,
+        problem.height_m,
+        problem.source_end_m,
+        problem.source_width_m,
+        refinement=problem.refinement,
     )
     values = calculate_boundary_values(problem, wind_speed, mesh["nz_eff"])
     mesh_text = blockmesh_dictionary(
-        problem.length_m, problem.height_m, problem.source_end_m, problem.source_width_m, mesh
+        problem.length_m,
+        problem.height_m,
+        problem.source_end_m,
+        problem.source_width_m,
+        mesh,
     )
     (case_directory / "system/blockMeshDict").write_text(mesh_text, encoding="utf-8")
 
@@ -136,24 +138,34 @@ def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
     velocity_file = case_directory / "0.orig/U"
     velocity_text = velocity_file.read_text(encoding="utf-8")
     gradient = values["surface_gradient_s_1"]
-    velocity_text = replace_patch(velocity_text, "top", (
-        "type directionMixed; refValue uniform (0 0 0); "
-        f"refGradient uniform ({gradient:.17g} 0 0); "
-        "valueFraction uniform (0 0 0 0 0 1); value uniform (0 0 0);"
-    ))
-    velocity_text = replace_patch(velocity_text, "port", (
-        f"type fixedValue; value uniform (0 0 {values['source_velocity_m_s']:.17g});"
-    ))
+    velocity_text = replace_patch(
+        velocity_text,
+        "top",
+        (
+            "type directionMixed; refValue uniform (0 0 0); "
+            f"refGradient uniform ({gradient:.17g} 0 0); "
+            "valueFraction uniform (0 0 0 0 0 1); value uniform (0 0 0);"
+        ),
+    )
+    velocity_text = replace_patch(
+        velocity_text,
+        "port",
+        (f"type fixedValue; value uniform (0 0 {values['source_velocity_m_s']:.17g});"),
+    )
     velocity_file.write_text(velocity_text, encoding="utf-8")
 
     # 초기 농도는 0입니다. port에는 총 유입량을 맞추는 mixed 조건을 씁니다.
     concentration_file = case_directory / "0.orig/C"
     concentration_text = concentration_file.read_text(encoding="utf-8")
     fraction = values["source_mixed_fraction"]
-    concentration_text = replace_patch(concentration_text, "port", (
-        "type mixed; refValue uniform 1; refGradient uniform 0; "
-        f"valueFraction uniform {fraction:.17g}; value uniform {fraction:.17g};"
-    ))
+    concentration_text = replace_patch(
+        concentration_text,
+        "port",
+        (
+            "type mixed; refValue uniform 1; refGradient uniform 0; "
+            f"valueFraction uniform {fraction:.17g}; value uniform {fraction:.17g};"
+        ),
+    )
     concentration_file.write_text(concentration_text, encoding="utf-8")
 
     control_file = case_directory / "system/controlDict"
@@ -169,7 +181,7 @@ def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
         controls = replace_control(controls, key, value)
     control_file.write_text(controls, encoding="utf-8")
 
-    # 복사한 템플릿이 검토한 설정인지 실행 전에 확인합니다.
+    # 기준 PIMPLE 설정 확인.
     solution = (case_directory / "system/fvSolution").read_text(encoding="utf-8")
     if not re.search(r"momentumPredictor\s+yes\s*;", solution):
         raise ValueError("momentumPredictor yes 설정이 필요합니다.")
@@ -179,7 +191,7 @@ def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
     shutil.copy2(PACKAGE_ROOT / "openfoam/Allrun", case_directory / "Allrun")
     (case_directory / "case.foam").touch()
     metadata = {
-        "schema_version": "student-readable-1",
+        "schema_version": "ace635-1",
         "name": name,
         "problem": asdict(problem),
         "mesh": mesh,
@@ -195,8 +207,10 @@ def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
             "surface_stress_Pa": values["surface_stress_pa"],
         },
         "scope": "Idealized uniform-density passive tracer; no field calibration or buoyancy contrast",
-        "numerics": "Original main settings: Gauss linear gradients, uncorrected orthogonal diffusion, vanLeer C, implicit Euler, PCG/DIC pressure, 12 PIMPLE outer corrections",
+        "numerics": " Gauss linear gradients, uncorrected orthogonal diffusion, vanLeer C, implicit Euler, PCG/DIC pressure, 12 PIMPLE outer corrections",
         "input_sha256": fingerprint_inputs(case_directory),
     }
-    (case_directory / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    (case_directory / "metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     return case_directory

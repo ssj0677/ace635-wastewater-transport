@@ -34,7 +34,7 @@ functions
         diffusivity     viscosity;
         alphaD          0.1;
         alphaDt         1;
-        // Student note: D = alphaD*nu + alphaDt*nut. Here nut=0, D=0.1*0.005=0.0005 m2/s.
+        // D = alphaD*nu = 0.0005 m2/s (nut = 0).
         resetOnStartUp  no;
         writeControl    writeTime;
         schemesField    C;
