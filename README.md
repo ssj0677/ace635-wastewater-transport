@@ -3,7 +3,8 @@
 최종 보고서의 수치 계산과 그림 2–11을 재현하는 코드입니다.
 그림 1은 개념도이므로 계산 대상에서 제외했습니다.
 
-![600초 후 바람 방향별 농도 분포](figures/fig10_wind_at_600s.png)
+실제 유속·압력·농도 방정식과 이웃 셀 행렬 조립은
+[OpenFOAM 풀이 소스 안내](openfoam/source_reference/README.md)에서 확인할 수 있습니다.
 
 ## 실행
 
@@ -32,6 +33,11 @@ py -X utf8 run.py check --full                # 재계산·기준값 대조
 | 그림 8–11: 바람 실험 | `openfoam/build_case.py`, `Allrun`, `analyze.py` |
 | 그림 작성 | `report_figures.py`, `plots.py` |
 | 전단류·동일 조건 비교·표 5 민감도 | `supplemental/` |
+| 실제 C++ 방정식·행렬·선형 솔버 원문 | `openfoam/source_reference/` |
+
+`build_case.py`는 경계조건 작성과 시간 설정을 함수로 나눴습니다.
+Python FVM의 `fvm_neighbor_coefficients()`에는 왼쪽·현재·오른쪽 계수가,
+`two_layer/model.py`의 `update_tracer()`·`update_velocity()`에는 농도·유속 갱신식이 있습니다.
 
 `reference_data/`에는 기준 계산값과 입력 검사용 해시가 있습니다.
 바람 계산장은 0·20·100·300·600초만 보관했고, 추가 검증 결과는 `verification_summary.json`에 모았습니다.
@@ -63,4 +69,5 @@ py -X utf8 -m supplemental.run_wind_sensitivity      # 표 5 조건 비교
 - 바닥 0.5 m 이내 비율은 침전량이 아닌 물속 추적자 비율입니다.
 
 AI 활용 내역은 별도 제출한 AI-Collaboration Log에 정리했습니다.
-OpenFOAM·강의자료·글꼴·보고서 원본은 포함하지 않았으며, 자체 코드의 배포 라이선스는 미지정입니다.
+OpenFOAM 실행 파일·강의자료·글꼴·보고서 원본은 포함하지 않았습니다.
+`source_reference/`의 OpenFOAM 원문은 동봉한 GPL v3 이상을 따르며, 자체 코드의 배포 라이선스는 미지정입니다.

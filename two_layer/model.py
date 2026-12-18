@@ -234,6 +234,55 @@ def scalar_flux(q, hf, C, diffusivity, dx, background):
     return adv + diff
 
 
+def update_tracer(cfg, h, C, hnew, q, hf, source, dt):
+    """층별 물질량을 갱신한 뒤 새 층 두께로 나눠 농도 계산."""
+    dx = cfg.dx_m
+    flux = scalar_flux(
+        q, hf, C, cfg.tracer_diffusivity_m2_s, dx, cfg.background_concentration
+    )
+    hc = h * C
+    decay = cfg.decay_s_1 * hc
+    hcnew = (
+        hc
+        - dt * np.diff(flux, axis=1) / dx
+        + dt * source * cfg.source_concentration
+        - dt * decay
+    )
+    Cnew = hcnew / hnew
+    if np.min(Cnew) < -1e-10 or not np.isfinite(Cnew).all():
+        raise RuntimeError("Unphysical tracer state; values are not clipped")
+    return Cnew, flux, decay
+
+
+def update_velocity(cfg, hnew, uf, source, nu, density_ratio, dt):
+    """압력·이류·점성·마찰·유입 운동량으로 층별 유속 갱신."""
+    dx = cfg.dx_m
+    # Ch5 p21,p59: new depth first, then new velocity, all explicitly.
+    hnf = center_to_face(hnew)
+    surface = hnew.sum(axis=0)
+    pressure = np.vstack(
+        (
+            -G * np.diff(surface) / dx,
+            -G * np.diff(surface - density_ratio * hnew[0]) / dx,
+        )
+    )
+    advection = -uf[:, 1:-1] * (uf[:, 2:] - uf[:, :-2]) / (2 * dx)
+    viscosity = nu[:, 1:-1] * (uf[:, 2:] - 2 * uf[:, 1:-1] + uf[:, :-2]) / (dx * dx)
+    friction = friction_acceleration(cfg, hnf, uf)[:, 1:-1]
+    momentum_source = (
+        center_to_face(source)[:, 1:-1]
+        / hnf[:, 1:-1]
+        * (cfg.source_horizontal_velocity_m_s - uf[:, 1:-1])
+    )
+    unew = uf.copy()
+    unew[:, 1:-1] += dt * (
+        pressure + advection + viscosity + friction + momentum_source
+    )
+    if not np.isfinite(unew).all():
+        raise RuntimeError("Nonfinite velocity")
+    return unew
+
+
 def run(cfg: Config, initial_h=None, initial_u=None, initial_C=None):
     cfg.validate()
     n = round(cfg.length_m / cfg.dx_m)
@@ -363,43 +412,8 @@ def run(cfg: Config, initial_h=None, initial_u=None, initial_C=None):
             raise RuntimeError(
                 f"Layer vanishes at t={t+dt}; no clipping/wetting-drying was added"
             )
-        flux = scalar_flux(
-            q, hf, C, cfg.tracer_diffusivity_m2_s, dx, cfg.background_concentration
-        )
-        hc = h * C
-        decay = cfg.decay_s_1 * hc
-        hcnew = (
-            hc
-            - dt * np.diff(flux, axis=1) / dx
-            + dt * source * cfg.source_concentration
-            - dt * decay
-        )
-        Cnew = hcnew / hnew
-        if np.min(Cnew) < -1e-10 or not np.isfinite(Cnew).all():
-            raise RuntimeError("Unphysical tracer state; values are not clipped")
-        # Ch5 p21,p59: new depth first, then new velocity, all explicitly.
-        hnf = center_to_face(hnew)
-        surface = hnew.sum(axis=0)
-        pressure = np.vstack(
-            (
-                -G * np.diff(surface) / dx,
-                -G * np.diff(surface - density_ratio * hnew[0]) / dx,
-            )
-        )
-        advection = -uf[:, 1:-1] * (uf[:, 2:] - uf[:, :-2]) / (2 * dx)
-        viscosity = nu[:, 1:-1] * (uf[:, 2:] - 2 * uf[:, 1:-1] + uf[:, :-2]) / (dx * dx)
-        friction = friction_acceleration(cfg, hnf, uf)[:, 1:-1]
-        momentum_source = (
-            center_to_face(source)[:, 1:-1]
-            / hnf[:, 1:-1]
-            * (cfg.source_horizontal_velocity_m_s - uf[:, 1:-1])
-        )
-        unew = uf.copy()
-        unew[:, 1:-1] += dt * (
-            pressure + advection + viscosity + friction + momentum_source
-        )
-        if not np.isfinite(unew).all():
-            raise RuntimeError("Nonfinite velocity")
+        Cnew, flux, decay = update_tracer(cfg, h, C, hnew, q, hf, source, dt)
+        unew = update_velocity(cfg, hnew, uf, source, nu, density_ratio, dt)
         vol_source = float(source.sum() * cfg.width_m * dx)
         # Signed outward transport at each end, including flow reversal.
         vout = np.r_[-q[:, 0], q[:, -1]] * cfg.width_m

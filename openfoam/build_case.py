@@ -95,6 +95,69 @@ def fingerprint_inputs(case_directory):
     return hashes
 
 
+def write_boundary_fields(case_directory, values):
+    """방류구 유속·농도와 수면 전단 조건 작성."""
+    # 초기 유속은 템플릿의 internalField uniform (0 0 0)을 유지합니다.
+    velocity_file = case_directory / "0.orig/U"
+    velocity_text = velocity_file.read_text(encoding="utf-8")
+    gradient = values["surface_gradient_s_1"]
+    velocity_text = replace_patch(
+        velocity_text,
+        "top",
+        (
+            "type directionMixed; refValue uniform (0 0 0); "
+            f"refGradient uniform ({gradient:.17g} 0 0); "
+            "valueFraction uniform (0 0 0 0 0 1); value uniform (0 0 0);"
+        ),
+    )
+    velocity_text = replace_patch(
+        velocity_text,
+        "port",
+        (f"type fixedValue; value uniform (0 0 {values['source_velocity_m_s']:.17g});"),
+    )
+    velocity_file.write_text(velocity_text, encoding="utf-8")
+
+    # 초기 농도는 0입니다. port에는 총 유입량을 맞추는 mixed 조건을 씁니다.
+    concentration_file = case_directory / "0.orig/C"
+    concentration_text = concentration_file.read_text(encoding="utf-8")
+    fraction = values["source_mixed_fraction"]
+    concentration_text = replace_patch(
+        concentration_text,
+        "port",
+        (
+            "type mixed; refValue uniform 1; refGradient uniform 0; "
+            f"valueFraction uniform {fraction:.17g}; value uniform {fraction:.17g};"
+        ),
+    )
+    concentration_file.write_text(concentration_text, encoding="utf-8")
+
+
+def write_time_controls(case_directory, problem):
+    """종료 시각, Courant 제한, 최대 시간 간격 작성."""
+    control_file = case_directory / "system/controlDict"
+    controls = control_file.read_text(encoding="utf-8")
+    settings = {
+        "endTime": problem.end_time_s,
+        "maxDeltaT": problem.maximum_time_step_s,
+        "deltaT": 0.01,
+        "maxCo": 0.5,
+        "writeInterval": 20 if problem.end_time_s >= 100 else 10,
+    }
+    for key, value in settings.items():
+        controls = replace_control(controls, key, value)
+    control_file.write_text(controls, encoding="utf-8")
+
+
+def check_pimple_settings(case_directory):
+    """유속 예측과 12회 바깥 반복 설정 확인."""
+    # 기준 PIMPLE 설정 확인.
+    solution = (case_directory / "system/fvSolution").read_text(encoding="utf-8")
+    if not re.search(r"momentumPredictor\s+yes\s*;", solution):
+        raise ValueError("momentumPredictor yes 설정이 필요합니다.")
+    if not re.search(r"nOuterCorrectors\s+12\s*;", solution):
+        raise ValueError("PIMPLE의 바깥 반복 12회 설정을 확인하세요.")
+
+
 def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
     """새 계산 폴더에 입력 파일 생성."""
     if problem is None:
@@ -134,59 +197,9 @@ def prepare_case(case_parent, wind_speed=6.0, problem=None, name=None):
     )
     (case_directory / "system/blockMeshDict").write_text(mesh_text, encoding="utf-8")
 
-    # 초기 유속은 템플릿의 internalField uniform (0 0 0)을 유지합니다.
-    velocity_file = case_directory / "0.orig/U"
-    velocity_text = velocity_file.read_text(encoding="utf-8")
-    gradient = values["surface_gradient_s_1"]
-    velocity_text = replace_patch(
-        velocity_text,
-        "top",
-        (
-            "type directionMixed; refValue uniform (0 0 0); "
-            f"refGradient uniform ({gradient:.17g} 0 0); "
-            "valueFraction uniform (0 0 0 0 0 1); value uniform (0 0 0);"
-        ),
-    )
-    velocity_text = replace_patch(
-        velocity_text,
-        "port",
-        (f"type fixedValue; value uniform (0 0 {values['source_velocity_m_s']:.17g});"),
-    )
-    velocity_file.write_text(velocity_text, encoding="utf-8")
-
-    # 초기 농도는 0입니다. port에는 총 유입량을 맞추는 mixed 조건을 씁니다.
-    concentration_file = case_directory / "0.orig/C"
-    concentration_text = concentration_file.read_text(encoding="utf-8")
-    fraction = values["source_mixed_fraction"]
-    concentration_text = replace_patch(
-        concentration_text,
-        "port",
-        (
-            "type mixed; refValue uniform 1; refGradient uniform 0; "
-            f"valueFraction uniform {fraction:.17g}; value uniform {fraction:.17g};"
-        ),
-    )
-    concentration_file.write_text(concentration_text, encoding="utf-8")
-
-    control_file = case_directory / "system/controlDict"
-    controls = control_file.read_text(encoding="utf-8")
-    settings = {
-        "endTime": problem.end_time_s,
-        "maxDeltaT": problem.maximum_time_step_s,
-        "deltaT": 0.01,
-        "maxCo": 0.5,
-        "writeInterval": 20 if problem.end_time_s >= 100 else 10,
-    }
-    for key, value in settings.items():
-        controls = replace_control(controls, key, value)
-    control_file.write_text(controls, encoding="utf-8")
-
-    # 기준 PIMPLE 설정 확인.
-    solution = (case_directory / "system/fvSolution").read_text(encoding="utf-8")
-    if not re.search(r"momentumPredictor\s+yes\s*;", solution):
-        raise ValueError("momentumPredictor yes 설정이 필요합니다.")
-    if not re.search(r"nOuterCorrectors\s+12\s*;", solution):
-        raise ValueError("PIMPLE의 바깥 반복 12회 설정을 확인하세요.")
+    write_boundary_fields(case_directory, values)
+    write_time_controls(case_directory, problem)
+    check_pimple_settings(case_directory)
 
     shutil.copy2(PACKAGE_ROOT / "openfoam/Allrun", case_directory / "Allrun")
     (case_directory / "case.foam").touch()

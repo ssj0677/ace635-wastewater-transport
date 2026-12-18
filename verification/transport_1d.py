@@ -47,33 +47,37 @@ def exact_cell_averages(problem, positions, spacing, time):
     return amplitude * shifted_wave * average_factor
 
 
-def build_fvm_matrices(cell_count, spacing, velocity, diffusivity, scheme):
-    """주기 경계의 M dc/dt + Kc = 0 조립. 체적으로 나눠 M = I."""
-    mass_matrix = diags(np.ones(cell_count), format="csc")
-    transport_matrix = lil_matrix((cell_count, cell_count))
-
+def fvm_neighbor_coefficients(spacing, velocity, diffusivity, scheme):
+    """왼쪽·현재·오른쪽 셀의 계수. dc/dt + Kc = 0 기준."""
     if scheme == "upwind":
         if velocity < 0:
             raise ValueError("이 1D 상류 계수는 양의 유속 기준입니다.")
-        neighbor_coefficients = [
-            (-1, -velocity / spacing - diffusivity / spacing**2),
-            (0, velocity / spacing + 2 * diffusivity / spacing**2),
-            (1, -diffusivity / spacing**2),
-        ]
+        left = -velocity / spacing - diffusivity / spacing**2
+        center = velocity / spacing + 2 * diffusivity / spacing**2
+        right = -diffusivity / spacing**2
     elif scheme == "centered":
-        neighbor_coefficients = [
-            (-1, -velocity / (2 * spacing) - diffusivity / spacing**2),
-            (0, 2 * diffusivity / spacing**2),
-            (1, velocity / (2 * spacing) - diffusivity / spacing**2),
-        ]
+        left = -velocity / (2 * spacing) - diffusivity / spacing**2
+        center = 2 * diffusivity / spacing**2
+        right = velocity / (2 * spacing) - diffusivity / spacing**2
     else:
         raise ValueError("scheme은 upwind 또는 centered를 사용하세요.")
+    return left, center, right
 
+
+def build_fvm_matrices(cell_count, spacing, velocity, diffusivity, scheme):
+    """셀별 이웃 관계를 M dc/dt + Kc = 0으로 조립. 체적으로 나눠 M = I."""
+    mass_matrix = diags(np.ones(cell_count), format="csc")
+    transport_matrix = lil_matrix((cell_count, cell_count))
+    left, center, right = fvm_neighbor_coefficients(
+        spacing, velocity, diffusivity, scheme
+    )
     for cell in range(cell_count):
-        for offset, coefficient in neighbor_coefficients:
-            neighbor_cell = (cell + offset) % cell_count
-            transport_matrix[cell, neighbor_cell] = coefficient
-
+        # 첫 셀과 마지막 셀을 연결하는 주기 경계.
+        left_cell = (cell - 1) % cell_count
+        right_cell = (cell + 1) % cell_count
+        transport_matrix[cell, left_cell] = left
+        transport_matrix[cell, cell] = center
+        transport_matrix[cell, right_cell] = right
     return mass_matrix, transport_matrix.tocsc()
 
 
