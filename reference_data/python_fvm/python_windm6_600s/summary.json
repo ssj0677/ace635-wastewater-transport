@@ -1,0 +1,29 @@
+{
+  "wind": -6.0,
+  "problem": {
+    "length_m": 40.0,
+    "height_m": 2.0,
+    "source_end_m": 10.0,
+    "source_width_m": 0.4,
+    "daily_discharge_m3": 10000.0,
+    "effective_outlet_length_m": 10.0,
+    "viscosity_m2_s": 0.005,
+    "tracer_diffusivity_m2_s": 0.0005,
+    "wind_coefficient": 3e-06,
+    "water_density_kg_m3": 1000.0,
+    "end_time_s": 600.0,
+    "maximum_time_step_s": 0.25,
+    "refinement": 4
+  },
+  "cells": 10368,
+  "steps": 2412,
+  "wall_seconds": 76.15870510000968,
+  "inventory": 6.944444444444358,
+  "xcentroid": 11.441966672019655,
+  "zcentroid": 0.9144636649346257,
+  "nearbed_fraction": 0.26773027755766415,
+  "Cmin": 2.8106198523982292e-74,
+  "Cmax": 0.9999945525454775,
+  "max_divergence": 2.602085213965176e-16,
+  "max_budget_relative": 2.6602720026857777e-14
+}

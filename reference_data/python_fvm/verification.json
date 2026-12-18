@@ -1,0 +1,94 @@
+{
+  "pressure_poisson": [
+    {
+      "n": 12,
+      "L2_percent": 0.48678317572548496
+    },
+    {
+      "n": 24,
+      "L2_percent": 0.12145208673950222
+    },
+    {
+      "n": 48,
+      "L2_percent": 0.030347816738305087
+    }
+  ],
+  "projection": {
+    "max_divergence": 2.8839777788114394e-15,
+    "outlet_minus_source": 3.382710778154774e-16
+  },
+  "shear_diffusion": [
+    {
+      "nz": 64,
+      "dt": 1.0,
+      "L2_percent": 0.05434923432912143,
+      "temporal_L2_percent": 0.05263564799008313
+    },
+    {
+      "nz": 64,
+      "dt": 0.5,
+      "L2_percent": 0.028040138274840122,
+      "temporal_L2_percent": 0.026326105449541656
+    },
+    {
+      "nz": 64,
+      "dt": 0.25,
+      "L2_percent": 0.014879379901930622,
+      "temporal_L2_percent": 0.013165123728107605
+    },
+    {
+      "nz": 64,
+      "dt": 0.125,
+      "L2_percent": 0.008297447599594257,
+      "temporal_L2_percent": 0.006583079725151353
+    }
+  ],
+  "advection_diffusion": [
+    {
+      "nx": 80,
+      "dt": 0.005,
+      "L2_percent": 11.706187416166305,
+      "budget_relative": 2.9409549705156235e-14
+    },
+    {
+      "nx": 160,
+      "dt": 0.005,
+      "L2_percent": 3.346805253618463,
+      "budget_relative": 3.578752434000939e-14
+    },
+    {
+      "nx": 320,
+      "dt": 0.005,
+      "L2_percent": 1.3438361240574161,
+      "budget_relative": 1.566147104780609e-13
+    }
+  ],
+  "advection_diffusion_time": [
+    {
+      "nx": 320,
+      "dt": 0.05,
+      "L2_percent": 9.494076420958116,
+      "budget_relative": 1.736226428376693e-14
+    },
+    {
+      "nx": 320,
+      "dt": 0.025,
+      "L2_percent": 5.168786213099823,
+      "budget_relative": 2.2322911221986055e-14
+    },
+    {
+      "nx": 320,
+      "dt": 0.0125,
+      "L2_percent": 2.7931928928695497,
+      "budget_relative": 3.6850520112484916e-14
+    },
+    {
+      "nx": 320,
+      "dt": 0.00625,
+      "L2_percent": 1.578929523607298,
+      "budget_relative": 1.5590604662974388e-13
+    }
+  ],
+  "passed": true,
+  "scope": "Component verification; shear test uses the shared viscous operator, not the complete 2D wind boundary geometry."
+}

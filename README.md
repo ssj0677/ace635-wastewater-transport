@@ -6,6 +6,9 @@
 실제 유속·압력·농도 방정식과 이웃 셀 행렬 조립은
 [OpenFOAM 풀이 소스 안내](openfoam/source_reference/README.md)에서 확인할 수 있습니다.
 
+**Python만으로 2D 유속·압력·농도를 직접 계산하는 코드는 [python_fvm/](python_fvm/README_KO.md)에 있습니다.**
+OpenFOAM 실행 파일 없이 계산할 수 있으며, 원래 방류 조건의 600초 결과와 비교했습니다.
+
 ## 실행
 
 Python 3.10 이상이 필요합니다. `run.py`가 있는 폴더에서 실행하세요.
